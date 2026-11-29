@@ -10,6 +10,7 @@ import { Icon } from '../icons';
 import { SwipeRow } from '../components/SwipeRow';
 import { ShoppingPins } from '../components/ShoppingPins';
 import { useWeather, type WeatherIconKey } from '../lib/useWeather';
+import { TodayWeatherCard } from '../components/WeatherDay';
 import { getGregorianDayMonth, getHebrewDayMonth, type DateFormat } from '../lib/dateFormat';
 
 function getGreeting() {
@@ -644,6 +645,8 @@ export function TodayScreen({ tasks, events, routines, routineLogs, onLogRoutine
       {/* Content — no overlap, no negative margin */}
       <div style={{ padding: '8px 18px 100px' }}>
         <div>
+
+          <TodayWeatherCard onOpen={onOpenWeather} />
 
           <SectionHead sub={timeline.length ? `${timeline.length} פריטים` : ''}>
             היומן שלך

@@ -2,6 +2,9 @@ import { theme } from '../theme';
 import { Icon } from '../icons';
 import { useDetailedWeather, windDirToHebrew } from '../lib/useDetailedWeather';
 import type { WeatherIconKey } from '../lib/useWeather';
+import { useState } from 'react';
+import { upcomingDays, useForecast, useWeatherSense } from '../lib/forecast';
+import { DayDetails, WeekStrip, SenseSetting, dayTitle } from '../components/WeatherDay';
 
 const T = theme;
 
@@ -184,7 +187,13 @@ function SunBlock({ sunrise, sunset }: { sunrise: string; sunset: string }) {
 // ── Main screen ───────────────────────────────────────────────────
 
 export function WeatherScreen({ onClose }: { onClose: () => void }) {
-  const { weather, marine, loading, locating, locationName, error, fetchedAt, refresh } = useDetailedWeather();
+  const { weather, marine, loading, locating, locationName, error, fetchedAt, refresh: refreshNow } = useDetailedWeather();
+  const { forecast, refresh: refreshForecast } = useForecast();
+  const [sense] = useWeatherSense();
+  const days = upcomingDays(forecast);
+  const [picked, setPicked] = useState(() => (new Date().getHours() >= 18 ? 1 : 0));
+  const sel = Math.min(picked, Math.max(days.length - 1, 0));
+  const refresh = () => { refreshNow(); refreshForecast(); };
 
   const fetchedTime = fetchedAt
     ? new Date(fetchedAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
@@ -251,6 +260,28 @@ export function WeatherScreen({ onClose }: { onClose: () => void }) {
       </div>
 
       <div style={{ padding: '10px 16px 0' }}>
+        {/* ── Week ahead + the chosen day in words ── */}
+        {days.length > 0 && (
+          <div style={{ ...glass, padding: '14px 12px 16px', marginBottom: 14 }}>
+            <SectionTitle>השבוע</SectionTitle>
+            <WeekStrip days={days} selected={sel} onSelect={setPicked} sense={sense} />
+            <div style={{ height: 1, background: T.color.line, margin: '14px 2px' }} />
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8, padding: '0 2px' }}>
+              <span style={{ fontFamily: T.fonts.heading, fontSize: 17, fontWeight: 800, color: T.color.text }}>
+                {dayTitle(days[sel].date, sel)}
+              </span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: T.color.textMuted }}>
+                {days[sel].label} · <span dir="ltr">{days[sel].min}°–{days[sel].max}°</span>
+              </span>
+            </div>
+            <div style={{ padding: '0 2px' }}>
+              <DayDetails day={days[sel]} sense={sense} isToday={sel === 0} />
+            </div>
+          </div>
+        )}
+
+        {weather && <SectionTitle>עכשיו</SectionTitle>}
+
         {/* Locating */}
         {locating && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '50px 0 20px', gap: 12 }}>
@@ -426,6 +457,10 @@ export function WeatherScreen({ onClose }: { onClose: () => void }) {
                 נתוני הים אינם זמינים כרגע
               </div>
             )}
+
+            <div style={{ ...glass, padding: '16px 18px', marginBottom: 14 }}>
+              <SenseSetting />
+            </div>
 
             {fetchedTime && (
               <div style={{
