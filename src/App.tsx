@@ -328,6 +328,50 @@ function AppInner() {
     fsDel('events', id);
   };
 
+  /** A one-time copy of an event, without series or routine links. */
+  const eventCopy = (ev: CalEvent, day: string): CalEvent => {
+    const { excludeDates: _ex, routineId: _r, done: _d, ...base } = ev;
+    return { ...base, id: 'ev' + genId(), date: day, recurrence: 'once' };
+  };
+
+  /** Copy an event to other days. A repeating event's series is left as it is. */
+  const copyEventToDays = (ev: CalEvent, days: string[]) => {
+    const original = events.find(x => x.id === ev.id);
+    const repeats = !!original?.recurrence && original.recurrence !== 'once';
+    const copies = days.map(day => eventCopy(ev, day));
+    if (!repeats) saveEvent(ev); // keep the edits made in the form
+    setEvents(evs => [...evs, ...copies]);
+    copies.forEach(c => fsSet('events', c.id, c));
+    const ids = copies.map(c => c.id);
+    showUndo(days.length > 1 ? `הועתק ל־${days.length} ימים` : `הועתק ל${longDayLabel(days[0])}`, () => {
+      setEvents(evs => evs.filter(x => !ids.includes(x.id)));
+      ids.forEach(id => fsDel('events', id));
+      if (original && !repeats) restore(setEvents, 'events', [original]);
+    });
+  };
+
+  /** Move an event to another day. For a repeating event only the opened day moves. */
+  const moveEventToDay = (ev: CalEvent, day: string, occurrenceDate?: string) => {
+    const original = events.find(x => x.id === ev.id);
+    const repeats = !!original?.recurrence && original.recurrence !== 'once';
+    if (original && repeats) {
+      const occ = occurrenceDate ?? original.date;
+      const updated = { ...original, excludeDates: [...(original.excludeDates ?? []), occ] };
+      const moved = eventCopy(ev, day);
+      setEvents(evs => [...evs.map(e => (e.id === original.id ? updated : e)), moved]);
+      fsSet('events', original.id, updated);
+      fsSet('events', moved.id, moved);
+      showUndo(`הועבר ל${longDayLabel(day)}`, () => {
+        setEvents(evs => evs.filter(x => x.id !== moved.id));
+        fsDel('events', moved.id);
+        restore(setEvents, 'events', [original]);
+      });
+      return;
+    }
+    saveEvent({ ...ev, date: day });
+    if (original) showUndo(`הועבר ל${longDayLabel(day)}`, () => restore(setEvents, 'events', [original]));
+  };
+
   const handleEventSave = (ev: CalEvent) => {
     const original = events.find(x => x.id === ev.id);
     const isRecurring = original?.recurrence && original.recurrence !== 'once';
@@ -1203,7 +1247,13 @@ function AppInner() {
             key={form.kind}
             initial={form.kind === 'editEvent' ? form.event : undefined}
             defaultDate={form.kind === 'addEvent' ? form.date : undefined}
+            occurrenceDate={form.kind === 'editEvent' ? form.occurrenceDate : undefined}
             onSave={handleEventSave}
+            onCopy={(ev, days) => { copyEventToDays(ev, days); closeForm(); }}
+            onMove={(ev, day) => {
+              moveEventToDay(ev, day, form.kind === 'editEvent' ? form.occurrenceDate : undefined);
+              closeForm();
+            }}
           />
         )}
       </BottomSheet>

@@ -5,18 +5,23 @@ import { todayStr } from '../lib/recurrence';
 import {
   Field, TextInput, DateInput, TimeInput, RecurrencePicker, CategorySelect, SaveBar,
 } from './FormFields';
+import { CopyMoveSection } from './CopyMoveSection';
 
 const T = theme;
 
 interface Props {
   initial?: CalEvent;
   defaultDate?: string;
+  /** the day this occurrence was opened on (recurring events) */
+  occurrenceDate?: string;
   onSave: (ev: CalEvent) => void;
+  onCopy?: (ev: CalEvent, days: string[]) => void;
+  onMove?: (ev: CalEvent, day: string) => void;
 }
 
 function newId() { return 'ev' + Date.now(); }
 
-export function EventForm({ initial, defaultDate, onSave }: Props) {
+export function EventForm({ initial, defaultDate, occurrenceDate, onSave, onCopy, onMove }: Props) {
   const isEdit = !!initial;
   const [title, setTitle]   = useState(initial?.title ?? '');
   const [date, setDate]     = useState(initial?.date ?? defaultDate ?? todayStr());
@@ -31,21 +36,26 @@ export function EventForm({ initial, defaultDate, onSave }: Props) {
     ? 'שעת הסיום חייבת להיות אחרי שעת ההתחלה' : '';
   const valid = !!(title.trim() && date && time && !endTimeError);
 
+  const current = (): CalEvent => ({
+    ...initial, // keep fields the form doesn't edit (excludeDates, routineId, done…)
+    id: initial?.id ?? newId(),
+    title: title.trim(),
+    date, time,
+    end: end || undefined,
+    cat,
+    place: place.trim() || undefined,
+    reminder: initial?.reminder,
+    recurrence,
+    notes: notes.trim() || undefined,
+  });
+
   function handleSave() {
-    if (!valid) return;
-    onSave({
-      ...initial, // keep fields the form doesn't edit (excludeDates, routineId, done…)
-      id: initial?.id ?? newId(),
-      title: title.trim(),
-      date, time,
-      end: end || undefined,
-      cat,
-      place: place.trim() || undefined,
-      reminder: initial?.reminder,
-      recurrence,
-      notes: notes.trim() || undefined,
-    });
+    if (valid) onSave(current());
   }
+
+  // a repeating event opened on one of its days copies / moves that day only
+  const repeats = recurrence !== 'once';
+  const currentDay = repeats ? (occurrenceDate ?? initial?.date ?? date) : date;
 
   return (
     <div dir="rtl" style={{ fontFamily: T.fonts.body }}>
@@ -84,6 +94,15 @@ export function EventForm({ initial, defaultDate, onSave }: Props) {
       <Field label="חזרה">
         <RecurrencePicker value={recurrence} onChange={setRecurrence} />
       </Field>
+
+      {isEdit && onCopy && onMove && (
+        <CopyMoveSection
+          currentDay={currentDay}
+          disabled={!valid}
+          onCopy={days => onCopy(current(), days)}
+          onMove={day => onMove(current(), day)}
+        />
+      )}
 
       <SaveBar valid={valid} onSave={handleSave} label={isEdit ? 'שמירה' : 'הוספה'} />
     </div>
