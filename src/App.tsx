@@ -970,6 +970,12 @@ function AppInner() {
         maxWidth: 480, margin: '0 auto', position: 'relative',
       }}>
         <WeatherScreen onClose={() => setShowWeather(false)} />
+        {/* Keep the bottom menu here too: any tab closes the weather page and goes there */}
+        <TabBar
+          tab={tab}
+          setTab={t => { setShowWeather(false); goTab(t); }}
+          onActiveTap={() => setShowWeather(false)}
+        />
       </div>
       </CategoriesCtx.Provider>
     );

@@ -17,7 +17,11 @@ const TABS: { id: TabId; label: string; icon: (p: { size: number; color: string;
 
 export const TAB_ORDER: TabId[] = TABS.map(t => t.id);
 
-export function TabBar({ tab, setTab }: { tab: TabId; setTab: (t: TabId) => void }) {
+export function TabBar({ tab, setTab, onActiveTap }: {
+  tab: TabId; setTab: (t: TabId) => void;
+  /** Tapping the tab that is already selected (e.g. back to Today from the weather page) */
+  onActiveTap?: () => void;
+}) {
   return (
     <div style={{
       flexShrink: 0,
@@ -50,7 +54,7 @@ export function TabBar({ tab, setTab }: { tab: TabId; setTab: (t: TabId) => void
       {TABS.map(({ id, label, icon: Ic }) => {
         const active = tab === id;
         return (
-          <button key={id} onClick={() => { if (!active) { haptic('select'); setTab(id); } }} style={{
+          <button key={id} onClick={() => { if (!active) { haptic('select'); setTab(id); } else onActiveTap?.(); }} style={{
             border: 'none', background: 'transparent', cursor: 'pointer', flex: 1,
             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
             color: active ? T.color.primaryDeep : T.color.textMuted,
