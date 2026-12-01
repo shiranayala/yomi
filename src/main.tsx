@@ -9,10 +9,15 @@ document.addEventListener('touchstart', () => {}, { passive: true });
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
 
-  // A newer version was just fetched in the background. Right after launch,
-  // switch to it straight away; later on, leave it for the next launch.
+  // A newer version was fetched in the background (its files are already cached).
+  // Switch only in the first moments after launch, before the user starts using
+  // the app; otherwise it simply loads on the next launch.
+  let touched = false;
+  const markTouched = () => { touched = true; };
+  window.addEventListener('pointerdown', markTouched, { once: true, capture: true });
+  window.addEventListener('keydown', markTouched, { once: true, capture: true });
   navigator.serviceWorker.addEventListener('message', e => {
-    if (e.data?.type === 'yomi-new-version' && performance.now() < 15000) {
+    if (e.data?.type === 'yomi-new-version' && !touched && performance.now() < 6000) {
       window.location.reload();
     }
   });
