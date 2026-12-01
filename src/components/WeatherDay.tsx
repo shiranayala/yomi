@@ -83,36 +83,40 @@ export function DayDetails({ day, sense, isToday }: { day: DayForecast; sense: S
 
 // ── Today screen line ────────────────────────────────────────────
 
-/** One compact line: range · the day in words · what to wear (☂️ when rain).
- *  In the evening it shows tomorrow, so you can get ready ahead. */
-export function TodayWeatherLine({ onOpen }: { onOpen: () => void }) {
+/** One compact line in the top card: range · the day in words · what to wear (☂️ when rain).
+ *  In the evening it shows tomorrow, so you can get ready ahead.
+ *  Until a forecast is available it shows `fallback`. */
+export function TodayWeatherLine({ onOpen, fallback }: { onOpen: () => void; fallback?: React.ReactNode }) {
   const { forecast } = useForecast();
   const [sense] = useWeatherSense();
   const days = upcomingDays(forecast);
   const evening = new Date().getHours() >= 18;
   const day = (evening ? days[1] : days[0]) ?? days[0];
-  if (!day) return null;
+  if (!day) return <>{fallback}</>;
   const tomorrow = day !== days[0];
   const a = adviceFor(day, sense);
 
   return (
     <button onClick={onOpen} style={{
-      width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-      padding: '11px 14px', border: 'none', cursor: 'pointer', textAlign: 'right',
-      background: T.color.surface, borderRadius: T.radius.tile, boxShadow: T.cardShadow,
-      fontFamily: T.fonts.body, marginTop: 16,
+      width: '100%', display: 'flex', alignItems: 'center', gap: 9,
+      padding: '9px 12px', border: 'none', cursor: 'pointer', textAlign: 'right',
+      background: 'rgba(255,255,255,0.75)',
+      backdropFilter: 'blur(14px) saturate(140%)',
+      WebkitBackdropFilter: 'blur(14px) saturate(140%)',
+      borderRadius: 16, boxShadow: `0 4px 14px ${T.color.primary}24`,
+      fontFamily: T.fonts.body, WebkitTapHighlightColor: 'transparent',
     }}>
-      <WeatherIcon icon={day.icon} size={20} color={T.color.primaryDeep} />
-      <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.45, color: T.color.text }}>
-        {tomorrow && <b style={{ fontWeight: 800 }}>מחר: </b>}
-        <b style={{ fontWeight: 800 }} dir="ltr">{day.min}°–{day.max}°</b>
+      <WeatherIcon icon={day.icon} size={19} color={T.color.primaryDeep} />
+      <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.45, color: T.color.text, fontWeight: 500 }}>
+        {tomorrow && <b style={{ fontWeight: 800, color: T.color.primaryDeep }}>מחר: </b>}
+        <b style={{ fontWeight: 800, color: T.color.primaryDeep }} dir="ltr">{day.min}°–{day.max}°</b>
         <span style={{ color: T.color.textMuted }}> · </span>
         {a.summary}
         <span style={{ color: T.color.textMuted }}> · </span>
         {a.outfit.emoji} {a.outfitShort}
         {a.rain && <> ☂️</>}
       </span>
-      <Icon.chevL size={14} color={T.color.textMuted} />
+      <Icon.chevL size={13} color={T.color.primaryDeep} />
     </button>
   );
 }

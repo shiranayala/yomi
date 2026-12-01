@@ -5,7 +5,6 @@ import type { Task, CalEvent, Routine, RoutineLog, TimeOfDay, ShoppingItem, Shop
 import { isToday, isTomorrow, todayStr } from '../lib/recurrence';
 import { getRoutineIcon, todayStrLocal } from '../lib/routineIcons';
 import { Check, Chip, AddRow, SectionHead, PointPop, UrgentBadge, URGENT, urgentCard, urgentFirst } from '../components/atoms';
-import { routineWeekPoints } from '../lib/points';
 import { Icon } from '../icons';
 import { SwipeRow } from '../components/SwipeRow';
 import { ShoppingPins } from '../components/ShoppingPins';
@@ -490,8 +489,6 @@ export function TodayScreen({ tasks, events, routines, routineLogs, onLogRoutine
     routineCountToday(r.id, routineLogs) >= r.target
   ).length;
 
-  // Points earned this week (routines only)
-  const weekPoints = routineWeekPoints(routines, routineLogs);
 
   // Tomorrow
   const tomorrowTasks = tasks.filter(t =>
@@ -620,30 +617,18 @@ export function TodayScreen({ tasks, events, routines, routineLogs, onLogRoutine
             {getGreeting()}{userName ? `, ${userName}!` : '!'}
           </div>
 
-          {/* Weather + week points */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {weather && (
-              <button
-                onClick={onOpenWeather}
-                style={{
-                  background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-                  WebkitTapHighlightColor: 'transparent',
-                  display: 'inline-flex', alignItems: 'center',
-                }}
-              >
+          {/* Weather: one line — the day in words and what to wear */}
+          <TodayWeatherLine
+            onOpen={onOpenWeather}
+            fallback={weather && (
+              <button onClick={onOpenWeather} style={{
+                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+                WebkitTapHighlightColor: 'transparent', display: 'inline-flex', alignItems: 'center',
+              }}>
                 <WeatherWidget temp={weather.temp} label={weather.label} icon={weather.icon} />
               </button>
             )}
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              background: `linear-gradient(135deg, ${T.color.primary}, ${T.color.heroFrom})`,
-              borderRadius: 99, padding: '8px 13px',
-              fontSize: 13, fontWeight: 700, color: '#fff',
-              boxShadow: `0 4px 14px ${T.color.primary}44`,
-            }}>
-              ⭐ {weekPoints} נק׳ השבוע
-            </span>
-          </div>
+          />
         </div>
       </div>
 
@@ -698,8 +683,6 @@ export function TodayScreen({ tasks, events, routines, routineLogs, onLogRoutine
               onOpenShopping={onOpenShopping}
             />
           </div>
-
-          <TodayWeatherLine onOpen={onOpenWeather} />
 
           {/* Fixed routines by part of day — arrows browse morning/noon/evening */}
           {hasAnyTod && (
