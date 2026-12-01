@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { theme } from '../theme';
 import { Icon } from '../icons';
 import type { WeatherIconKey } from '../lib/useWeather';
@@ -82,58 +81,39 @@ export function DayDetails({ day, sense, isToday }: { day: DayForecast; sense: S
   );
 }
 
-// ── Today screen card ────────────────────────────────────────────
+// ── Today screen line ────────────────────────────────────────────
 
-/** "Today outside" card. In the evening it starts on tomorrow, so you can plan ahead. */
-export function TodayWeatherCard({ onOpen }: { onOpen: () => void }) {
+/** One compact line: range · the day in words · what to wear (☂️ when rain).
+ *  In the evening it shows tomorrow, so you can get ready ahead. */
+export function TodayWeatherLine({ onOpen }: { onOpen: () => void }) {
   const { forecast } = useForecast();
   const [sense] = useWeatherSense();
-  const evening = new Date().getHours() >= 18;
-  const [which, setWhich] = useState<0 | 1>(evening ? 1 : 0);
   const days = upcomingDays(forecast);
-  const day = days[which] ?? days[0];
+  const evening = new Date().getHours() >= 18;
+  const day = (evening ? days[1] : days[0]) ?? days[0];
   if (!day) return null;
-  const idx = days.indexOf(day);
+  const tomorrow = day !== days[0];
+  const a = adviceFor(day, sense);
 
   return (
-    <div style={{
+    <button onClick={onOpen} style={{
+      width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+      padding: '11px 14px', border: 'none', cursor: 'pointer', textAlign: 'right',
       background: T.color.surface, borderRadius: T.radius.tile, boxShadow: T.cardShadow,
-      padding: '14px 14px 14px', marginBottom: 16,
+      fontFamily: T.fonts.body, marginTop: 16,
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <WeatherIcon icon={day.icon} size={20} color={T.color.primaryDeep} />
-        <span style={{ fontFamily: T.fonts.heading, fontSize: 16, fontWeight: 800, color: T.color.text }}>
-          {idx === 0 ? 'היום בחוץ' : 'מחר בחוץ'}
-        </span>
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: T.color.textMuted }} dir="ltr">
-          {day.min}°–{day.max}°
-        </span>
-        <span style={{ flex: 1 }} />
-        {days.length > 1 && (
-          <span style={{ display: 'inline-flex', background: T.color.surfaceAlt, borderRadius: 99, padding: 2 }}>
-            {(['היום', 'מחר'] as const).map((l, i) => (
-              <button key={l} onClick={() => setWhich(i as 0 | 1)} style={{
-                border: 'none', cursor: 'pointer', borderRadius: 99, padding: '4px 10px',
-                fontSize: 12, fontWeight: 700, fontFamily: T.fonts.body,
-                background: idx === i ? T.color.surface : 'transparent',
-                color: idx === i ? T.color.primaryDeep : T.color.textMuted,
-                boxShadow: idx === i ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-              }}>{l}</button>
-            ))}
-          </span>
-        )}
-      </div>
-
-      <DayDetails day={day} sense={sense} isToday={idx === 0} />
-
-      <button onClick={onOpen} style={{
-        marginTop: 10, width: '100%', border: 'none', background: 'transparent', cursor: 'pointer',
-        padding: '4px 0 0', color: T.color.primaryDeep, fontSize: 13, fontWeight: 700,
-        fontFamily: T.fonts.body, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-      }}>
-        תחזית לשבוע <Icon.chevL size={12} color={T.color.primaryDeep} />
-      </button>
-    </div>
+      <WeatherIcon icon={day.icon} size={20} color={T.color.primaryDeep} />
+      <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.45, color: T.color.text }}>
+        {tomorrow && <b style={{ fontWeight: 800 }}>מחר: </b>}
+        <b style={{ fontWeight: 800 }} dir="ltr">{day.min}°–{day.max}°</b>
+        <span style={{ color: T.color.textMuted }}> · </span>
+        {a.summary}
+        <span style={{ color: T.color.textMuted }}> · </span>
+        {a.outfit.emoji} {a.outfitShort}
+        {a.rain && <> ☂️</>}
+      </span>
+      <Icon.chevL size={14} color={T.color.textMuted} />
+    </button>
   );
 }
 

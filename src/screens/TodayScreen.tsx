@@ -4,13 +4,13 @@ import { useCats } from '../lib/CategoriesContext';
 import type { Task, CalEvent, Routine, RoutineLog, TimeOfDay, ShoppingItem, ShoppingList } from '../lib/types';
 import { isToday, isTomorrow, todayStr } from '../lib/recurrence';
 import { getRoutineIcon, todayStrLocal } from '../lib/routineIcons';
-import { Check, Chip, AddRow, SectionHead, PointPop } from '../components/atoms';
+import { Check, Chip, AddRow, SectionHead, PointPop, UrgentBadge, URGENT, urgentCard, urgentFirst } from '../components/atoms';
 import { routineWeekPoints } from '../lib/points';
 import { Icon } from '../icons';
 import { SwipeRow } from '../components/SwipeRow';
 import { ShoppingPins } from '../components/ShoppingPins';
 import { useWeather, type WeatherIconKey } from '../lib/useWeather';
-import { TodayWeatherCard } from '../components/WeatherDay';
+import { TodayWeatherLine } from '../components/WeatherDay';
 import { getGregorianDayMonth, getHebrewDayMonth, type DateFormat } from '../lib/dateFormat';
 
 function getGreeting() {
@@ -249,6 +249,7 @@ function TimelineTaskCard({ t, onToggle, onClick }: {
   return (
     <div onClick={onClick} style={{
       ...glassCard,
+      ...urgentCard(t),
       padding: '13px 16px', cursor: 'pointer', opacity: t.done ? 0.55 : 1,
       display: 'flex', alignItems: 'center', gap: 12,
     }}>
@@ -264,12 +265,13 @@ function TimelineTaskCard({ t, onToggle, onClick }: {
           display: 'flex', alignItems: 'center', gap: 6,
         }}>
           <span style={{ flex: 1 }}>{t.title}</span>
+          {t.urgent && !t.done && <UrgentBadge />}
           {recurring && <RecurIcon />}
         </div>
       </div>
       {/* Check — appears on the LEFT in RTL */}
       <div onClick={e => { e.stopPropagation(); onToggle(t.id); }}>
-        <Check checked={t.done} onToggle={() => onToggle(t.id)} color={c} />
+        <Check checked={t.done} onToggle={() => onToggle(t.id)} color={t.urgent && !t.done ? URGENT.color : c} />
       </div>
     </div>
   );
@@ -317,11 +319,12 @@ function TaskItem({ t, onToggle, onClick }: {
   return (
     <div onClick={onClick} style={{
       ...glassCard,
+      ...urgentCard(t),
       display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
       opacity: t.done ? 0.55 : 1, cursor: 'pointer',
     }}>
       <div onClick={e => { e.stopPropagation(); onToggle(t.id); }}>
-        <Check checked={t.done} onToggle={() => onToggle(t.id)} color={catColor(t.cat, cats)} />
+        <Check checked={t.done} onToggle={() => onToggle(t.id)} color={t.urgent && !t.done ? URGENT.color : catColor(t.cat, cats)} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{
@@ -330,6 +333,7 @@ function TaskItem({ t, onToggle, onClick }: {
           display: 'flex', alignItems: 'center', gap: 6,
         }}>
           <span style={{ flex: 1 }}>{t.title}</span>
+          {t.urgent && !t.done && <UrgentBadge />}
           {recurring && <RecurIcon />}
         </div>
         {t.time && (
@@ -392,6 +396,7 @@ function TomorrowTaskCard({ t, onClick }: { t: Task; onClick: () => void }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 14.5, fontWeight: 600, color: T.color.text, lineHeight: 1.3, display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ flex: 1 }}>{t.title}</span>
+          {t.urgent && !t.done && <UrgentBadge />}
           {recurring && <RecurIcon />}
         </div>
       </div>
@@ -468,7 +473,7 @@ export function TodayScreen({ tasks, events, routines, routineLogs, onLogRoutine
   );
   const generalToday = tasks.filter(t =>
     !t.time && (t.today || (t.date && isToday(t.date, t.recurrence)))
-  );
+  ).sort(urgentFirst);
 
   const todayEvents = events.filter(ev => isToday(ev.date, ev.recurrence, ev.excludeDates));
 
@@ -646,8 +651,6 @@ export function TodayScreen({ tasks, events, routines, routineLogs, onLogRoutine
       <div style={{ padding: '8px 18px 100px' }}>
         <div>
 
-          <TodayWeatherCard onOpen={onOpenWeather} />
-
           <SectionHead sub={timeline.length ? `${timeline.length} פריטים` : ''}>
             היומן שלך
           </SectionHead>
@@ -695,6 +698,8 @@ export function TodayScreen({ tasks, events, routines, routineLogs, onLogRoutine
               onOpenShopping={onOpenShopping}
             />
           </div>
+
+          <TodayWeatherLine onOpen={onOpenWeather} />
 
           {/* Fixed routines by part of day — arrows browse morning/noon/evening */}
           {hasAnyTod && (

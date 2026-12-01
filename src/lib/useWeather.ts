@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getCoords } from './forecast';
 
 export type WeatherIconKey =
   | 'sun' | 'cloudSun' | 'cloud' | 'cloudRain' | 'cloudSnow' | 'fog' | 'cloudLightning';
@@ -12,8 +13,6 @@ export interface WeatherData {
 const CACHE_KEY = 'yomi_weather_v1';
 const CACHE_TTL = 3 * 60 * 60 * 1000; // 3 hours
 
-const DEFAULT_LAT = 32.0853;
-const DEFAULT_LON = 34.7818;
 
 function wmoToInfo(code: number): { label: string; icon: WeatherIconKey } {
   if (code === 0)           return { label: 'בהיר',          icon: 'sun' };
@@ -42,20 +41,6 @@ async function fetchWeather(lat: number, lon: number): Promise<WeatherData> {
   return { temp, label, icon };
 }
 
-function getLocation(): Promise<{ lat: number; lon: number }> {
-  return new Promise(resolve => {
-    if (!navigator.geolocation) {
-      resolve({ lat: DEFAULT_LAT, lon: DEFAULT_LON });
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      ()  => resolve({ lat: DEFAULT_LAT, lon: DEFAULT_LON }),
-      { timeout: 8000 },
-    );
-  });
-}
-
 function readCache(): WeatherData | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
@@ -75,7 +60,7 @@ export function useWeather(): WeatherData | null {
     let cancelled = false;
     (async () => {
       try {
-        const { lat, lon } = await getLocation();
+        const { lat, lon } = await getCoords();
         const weather = await fetchWeather(lat, lon);
         if (cancelled) return;
         setData(weather);

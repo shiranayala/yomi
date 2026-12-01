@@ -101,6 +101,11 @@ const EXTRA = ['מעיל', 'ז׳קט', 'שכבה דקה'];
 
 export interface Advice {
   headline: string;
+  /** one short phrase for a single line: "נעים, ערב קריר" */
+  summary: string;
+  /** short outfit: "חולצה קצרה + שכבה דקה לערב" */
+  outfitShort: string;
+  rain: boolean;
   outfit: { emoji: string; text: string };
   tips: { emoji: string; text: string }[];
 }
@@ -119,12 +124,21 @@ export function adviceFor(day: DayForecast, sense: Sense): Advice {
   const main = Math.max(...tiers);
   const coldest = Math.min(...tiers);
   let text = OUTFIT[main].text;
+  let outfitShort = OUTFIT[main].text;
   if (coldest < main) {
     const when = parts.filter((_, i) => tiers[i] < main).map(p => p.key === 'morning' ? 'לבוקר' : p.key === 'evening' ? 'לערב' : 'לצהריים');
     const extra = EXTRA[Math.min(coldest, 2)];
     text += ` · קחי ${extra} ${when.join(' ו')}`;
+    outfitShort += ` + ${extra} ${when.join(' ו')}`;
   }
   const outfit = { emoji: OUTFIT[main].emoji, text };
+
+  // Short summary: the midday feel, plus only the parts that feel different
+  const noonIdx = parts.findIndex(p => p.key === 'noon');
+  const mainWord = words[noonIdx >= 0 ? noonIdx : 0];
+  const others = parts.filter((_, i) => words[i] !== mainWord).map(p => `${p.label} ${words[parts.indexOf(p)]}`);
+  const summary = others.length === 0 ? `${mainWord} כל היום` : `${mainWord}, ${others.join(' ו')}`;
+  const rain = day.rainProb >= 40 || day.rainMm >= 1;
 
   const tips: { emoji: string; text: string }[] = [];
   if (day.code >= 95) {
@@ -144,7 +158,7 @@ export function adviceFor(day: DayForecast, sense: Sense): Advice {
   if (day.windMax >= 35) tips.push({ emoji: '💨', text: 'רוח חזקה — ז׳קט שלא עף ושיער אסוף' });
   if (day.fogMorning) tips.push({ emoji: '🌫', text: 'ערפל בבוקר — זהירות בנסיעה' });
 
-  return { headline, outfit, tips };
+  return { headline, summary, outfitShort, rain, outfit, tips };
 }
 
 // ── Sense setting (per device) ────────────────────────────────────
@@ -185,11 +199,27 @@ const PARTS: { key: PartKey; label: string; from: number; to: number }[] = [
   { key: 'evening', label: 'ערב',    from: 17, to: 21 },
 ];
 
-function getLocation(): Promise<{ lat: number; lon: number }> {
+const COORDS_KEY = 'yomi-last-coords';
+const COORDS_FOR = 12 * 60 * 60 * 1000; // a phone rarely moves cities within half a day
+
+/** Where to forecast for. Reuses the last known spot for a while, so the phone
+ *  isn't asked for the location on every refresh. */
+export function getCoords(): Promise<{ lat: number; lon: number }> {
+  try {
+    const raw = localStorage.getItem(COORDS_KEY);
+    if (raw) {
+      const c = JSON.parse(raw);
+      if (Date.now() - c.ts < COORDS_FOR) return Promise.resolve({ lat: c.lat, lon: c.lon });
+    }
+  } catch {}
   return new Promise(resolve => {
     if (!navigator.geolocation) { resolve(DEFAULT); return; }
     navigator.geolocation.getCurrentPosition(
-      pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      pos => {
+        const c = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        try { localStorage.setItem(COORDS_KEY, JSON.stringify({ ...c, ts: Date.now() })); } catch {}
+        resolve(c);
+      },
       () => resolve(DEFAULT),
       { timeout: 6000, maximumAge: 30 * 60 * 1000 },
     );
@@ -253,7 +283,7 @@ export function buildDays(json: any): DayForecast[] {
 }
 
 async function fetchForecast(): Promise<Forecast> {
-  const { lat, lon } = await getLocation();
+  const { lat, lon } = await getCoords();
   const url = 'https://api.open-meteo.com/v1/forecast'
     + `?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}`
     + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weathercode'
