@@ -261,3 +261,34 @@ export function NavBtn({ children, onClick }: { children: React.ReactNode; onCli
     >{children}</button>
   );
 }
+
+// ── Urgent tasks ─────────────────────────────────────────────────────
+
+export const URGENT = { color: '#d9363e', soft: '#ffe3e0', line: '#f3a49d' };
+
+/** Card overrides for an urgent task that isn't done yet. */
+export function urgentCard(t: { urgent?: boolean; done?: boolean }): React.CSSProperties | null {
+  if (!t.urgent || t.done) return null;
+  return {
+    background: 'linear-gradient(90deg, rgba(255,232,229,0.95), rgba(255,246,245,0.9))',
+    boxShadow: `inset 0 0 0 1.5px ${URGENT.line}, 0 4px 14px rgba(217,54,62,0.10)`,
+  };
+}
+
+export function UrgentBadge({ big }: { big?: boolean }) {
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0,
+      padding: big ? '5px 11px' : '2px 8px', borderRadius: 99,
+      background: URGENT.color, color: '#fff',
+      fontSize: big ? 13.5 : 11.5, fontWeight: 800, lineHeight: 1.4,
+    }}>🔥 דחוף</span>
+  );
+}
+
+/** Sort helper: urgent (not done) tasks first. Combine with another order using `||`. */
+export function urgentFirst(a: { urgent?: boolean; done?: boolean }, b: { urgent?: boolean; done?: boolean }): number {
+  const ua = a.urgent && !a.done ? 1 : 0;
+  const ub = b.urgent && !b.done ? 1 : 0;
+  return ub - ua;
+}

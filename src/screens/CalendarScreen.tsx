@@ -12,7 +12,7 @@ import {
 import { isItemOnDate } from '../lib/recurrence';
 import { getHolidaysInMonth, getHolidaysOnDate, holidayDotColor, holidayLabel } from '../lib/israeliHolidays';
 import type { IsraeliHoliday } from '../lib/israeliHolidays';
-import { CatDot, NavBtn, PageHeader, glassCard, glassCardLarge } from '../components/atoms';
+import { CatDot, NavBtn, PageHeader, glassCard, glassCardLarge, UrgentBadge, URGENT, urgentCard } from '../components/atoms';
 import { Icon } from '../icons';
 
 const T = theme;
@@ -404,13 +404,14 @@ export function CalendarScreen({ events, tasks, dateFormat, onEditEvent, onEditT
                 return (
                   <div key={t.id} onClick={() => onEditTask(t)} style={{
                     ...glassCard,
+                    ...urgentCard(t),
                     display: 'flex', alignItems: 'center', gap: 12,
                     padding: '12px 14px',
                     opacity: t.done ? 0.55 : 1, cursor: 'pointer',
                   }}>
                     <span style={{
                       width: 5, height: 26, borderRadius: 99,
-                      background: catColor(t.cat, cats), flexShrink: 0,
+                      background: t.urgent && !t.done ? URGENT.color : catColor(t.cat, cats), flexShrink: 0,
                     }} />
                     {t.time && <span style={{
                       fontFamily: 'Inter, system-ui, sans-serif',
@@ -421,6 +422,7 @@ export function CalendarScreen({ events, tasks, dateFormat, onEditEvent, onEditT
                     }}>{t.time}</span>}
                     <span style={{ flex: 1, fontSize: 14.5, fontWeight: 700, color: T.color.text,
                       textDecoration: t.done ? 'line-through' : 'none' }}>{t.title}</span>
+                    {t.urgent && !t.done && <UrgentBadge />}
                     {recurring && <RecurIcon />}
                     <CatDot id={t.cat} size={9} />
                   </div>

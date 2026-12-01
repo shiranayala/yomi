@@ -8,6 +8,7 @@ import {
 } from './FormFields';
 import { taskDay } from '../lib/taskDays';
 import { CopyMoveSection } from './CopyMoveSection';
+import { URGENT } from './atoms';
 
 const T = theme;
 
@@ -49,6 +50,7 @@ export function TaskForm({ initial, defaultDate, onSave, onCopy, onMove }: Props
   const [cat, setCat]         = useState<CatId>(initial?.cat ?? '');
   const [recurrence, setRecurrence] = useState<Recurrence>(initial?.recurrence ?? 'once');
   const [notes, setNotes]     = useState(initial?.notes ?? '');
+  const [urgent, setUrgent]   = useState(!!initial?.urgent);
 
   const valid = !!title.trim() && (when !== 'date' || !!date);
 
@@ -66,6 +68,7 @@ export function TaskForm({ initial, defaultDate, onSave, onCopy, onMove }: Props
       recurrence: when === 'date' ? recurrence : 'once',
       notes: notes.trim() || undefined,
       reminder: initial?.reminder,
+      urgent: urgent || undefined,
     };
   }
 
@@ -77,6 +80,15 @@ export function TaskForm({ initial, defaultDate, onSave, onCopy, onMove }: Props
     <div dir="rtl" style={{ fontFamily: T.fonts.body }}>
       <Field label="שם המשימה" required>
         <TextInput value={title} onChange={setTitle} placeholder="מה צריך לעשות?" />
+        <button type="button" onClick={() => setUrgent(u => !u)} style={{
+          marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 6,
+          borderRadius: 99, padding: '7px 14px', cursor: 'pointer', fontFamily: T.fonts.body,
+          fontSize: 13.5, fontWeight: 700,
+          border: urgent ? `2px solid ${URGENT.color}` : '1.5px solid ' + T.color.line,
+          background: urgent ? URGENT.color : T.color.surface,
+          color: urgent ? '#fff' : T.color.textMuted,
+          transition: 'all .15s',
+        }}>🔥 {urgent ? 'דחוף' : 'לסמן כדחוף'}</button>
       </Field>
 
       <Field label="מתי" required>

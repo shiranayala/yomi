@@ -1,6 +1,6 @@
 import { theme, catColor } from '../theme';
 import { Icon } from '../icons';
-import { Check, Chip } from './atoms';
+import { Check, Chip, UrgentBadge, URGENT } from './atoms';
 import { useCats } from '../lib/CategoriesContext';
 import { RECURRENCE_OPTIONS } from './FormFields';
 import type { Task } from '../lib/types';
@@ -21,7 +21,7 @@ export function TaskView({ task, onToggle }: { task: Task; onToggle: () => void 
     <div dir="rtl" style={{ fontFamily: T.fonts.body }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
         <div style={{ paddingTop: 3 }}>
-          <Check checked={task.done} onToggle={onToggle} color={catColor(task.cat, cats)} />
+          <Check checked={task.done} onToggle={onToggle} color={task.urgent && !task.done ? URGENT.color : catColor(task.cat, cats)} />
         </div>
         <div style={{
           flex: 1, minWidth: 0,
@@ -33,6 +33,7 @@ export function TaskView({ task, onToggle }: { task: Task; onToggle: () => void 
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '14px 0 0' }}>
+        {task.urgent && !task.done && <UrgentBadge big />}
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
           padding: '5px 11px', borderRadius: 99, background: T.color.surfaceAlt,

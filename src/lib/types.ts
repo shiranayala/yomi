@@ -31,6 +31,7 @@ export interface Task {
   reminder?: Reminder;
   recurrence?: Recurrence;
   notes?: string;
+  urgent?: boolean;     // shown highlighted and first in lists
 }
 
 export interface ShoppingItem {

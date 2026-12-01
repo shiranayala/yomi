@@ -6,7 +6,7 @@ import { isToday, isItemOnDate, todayStr } from '../lib/recurrence';
 import { monthNames } from '../lib/data';
 import { getRoutineIcon } from '../lib/routineIcons';
 import { weekDates, countOn } from '../lib/points';
-import { Check, Chip, AddRow, SectionHead, PageHeader, glassCard, glassCardLarge } from '../components/atoms';
+import { Check, Chip, AddRow, SectionHead, PageHeader, glassCard, glassCardLarge, UrgentBadge, URGENT, urgentCard, urgentFirst } from '../components/atoms';
 import { Icon } from '../icons';
 import { SwipeRow } from '../components/SwipeRow';
 
@@ -64,6 +64,7 @@ function TaskItem({ t, onToggle, onClick, onDefer, overdue }: {
     >
     <div onClick={onClick} style={{
       ...glassCard,
+      ...urgentCard(t),
       ...(overdue ? {
         background: 'rgba(255, 235, 235, 0.7)',
         borderInlineStart: `3px solid ${OVERDUE_COLOR}`,
@@ -72,7 +73,7 @@ function TaskItem({ t, onToggle, onClick, onDefer, overdue }: {
       opacity: t.done ? 0.55 : 1, cursor: 'pointer',
     }}>
       <div onClick={e => { e.stopPropagation(); onToggle(t.id); }}>
-        <Check checked={t.done} onToggle={() => onToggle(t.id)} color={overdue ? OVERDUE_COLOR : catColor(t.cat, cats)} />
+        <Check checked={t.done} onToggle={() => onToggle(t.id)} color={overdue ? OVERDUE_COLOR : t.urgent && !t.done ? URGENT.color : catColor(t.cat, cats)} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{
@@ -81,6 +82,7 @@ function TaskItem({ t, onToggle, onClick, onDefer, overdue }: {
           display: 'flex', alignItems: 'center', gap: 6,
         }}>
           <span style={{ flex: 1 }}>{t.title}</span>
+          {t.urgent && !t.done && <UrgentBadge />}
           {recurring && <RecurIcon />}
         </div>
         {t.time && (
@@ -289,15 +291,17 @@ export function TasksScreen({ tasks, routines, routineLogs, onToggleTask, onAddT
       later.push(t);
     });
 
-    today.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
-    tomorrow.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
-    overdue.sort((a, b) => a.date!.localeCompare(b.date!));
+    const byTime = (a: Task, b: Task) => urgentFirst(a, b) || (a.time ?? '').localeCompare(b.time ?? '');
+    today.sort(byTime);
+    tomorrow.sort(byTime);
+    overdue.sort((a, b) => urgentFirst(a, b) || a.date!.localeCompare(b.date!));
+    later.sort(urgentFirst);
 
     const sortedDates = Object.keys(byDate).sort();
     const sections = sortedDates.map(date => ({
       date,
       label: formatDate(date),
-      tasks: byDate[date].sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
+      tasks: byDate[date].sort(byTime),
     }));
 
     return { todayTasks: today, tomorrowTasks: tomorrow, overdueTasks: overdue, laterTasks: later, dateSections: sections };
